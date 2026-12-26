@@ -1142,8 +1142,8 @@ function compute(draw,scores){
 const KN={TK1:'tứ kết 1',TK2:'tứ kết 2',TK3:'tứ kết 3',TK4:'tứ kết 4',BK1:'bán kết 1',BK2:'bán kết 2',H3:'tranh hạng 3',CK:'chung kết'};
 if(typeof module!=='undefined')module.exports={makePairs,makeGroups,planCheck,buildMatches,compute,schedGroup};
 </script>
-<script>/* GiaiPickleball v1.0 – Developed by nx.thanh */
-const APPNAME='GiaiPickleball',APPVER='1.0',APPDATE='25/12/2026';
+<script>/* GiaiPickleball v1.1 – Developed by nx.thanh */
+const APPNAME='GiaiPickleball',APPVER='1.1',APPDATE='26/12/2026';
 const SEED=['An','Tuấn Anh','Cường','Dũng','Dương','Đức','Hải','Hiển','Hiếu','Huy Philip','Huy xu','Hùng','Lợi','Nam','Phong','Tiến','Tuân','Việt','Vinh','Hùng Msc','Thanh OCP'];
 const DEF={name:'Giải Pickleball',date:'',start:'08:00',min:20,courts:2,G:2,K:4,third:true,sec:8,bal:true,to:11};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1281,13 +1281,13 @@ function estimate(nT,c){const k=[nT,c.G,c.K,c.courts,c.third].join();if(!estC[k]
 function vAdmin(){
   const c=cfg(),pl=players(),ac=active(),nT=Math.floor(ac.length/2),err=planCheck(nT,c.G,c.K),d=draw(),lk=d&&d.locked,lv=levels(),L=ac.filter(p=>lv[p.id]).length;
   const opt=(a,v)=>a.map(x=>{const[k,t]=Array.isArray(x)?x:[x,x];return`<option value="${k}" ${k==v?'selected':''}>${t}</option>`}).join('');
-  const hist=Object.values((S.pub&&S.pub.hist)||{}).sort((a,b)=>b.at-a.at),K={pairs:'Ghép đôi',groups:'Chia bảng',sched:'Thứ tự trận',all:'Cả ba bước',lock:'Chốt kết quả',unlock:'Mở chốt'};
+  const hist=Object.values((S.pub&&S.pub.hist)||{}).sort((a,b)=>b.at-a.at),K={pairs:'Ghép đôi',groups:'Chia bảng',sched:'Thứ tự trận',all:'Cả ba bước',lock:'Chốt kết quả',unlock:'Mở chốt',restore:'Khôi phục bản lưu'},bk=baks();
   let est='';if(!err){const e=estimate(nT,c),t=e.s*c.min;est=`<div class="est"><b>${nT} đội, ${e.n} trận, khoảng ${Math.floor(t/60)} giờ${t%60?' '+t%60+' phút':''}</b><br>Xong lúc ${clock(e.s)} nếu bắt đầu ${c.start}.${ac.length%2?' Số người lẻ nên mỗi lần quay ghép đôi có 1 người ngẫu nhiên làm dự bị.':''}</div>`}
   const step=(k,t,s,ok,dn)=>`<div class="step"><div><b>${t}</b><small>${s}</small></div><button class="btn s ${dn?'':'p'}" data-a="spin" data-k="${k}" ${ok&&!lk&&!err?'':'disabled'}>${dn?'Quay lại':'Quay'}</button></div>`;
   return`<section><h2>Quay số</h2>
   ${err?`<p class="warn">${err}</p>`:''}
   ${lk?`<p class="note">Kết quả đã chốt. Nhập tỷ số ở mục Lịch đấu.</p><button class="btn d" data-a="unlock">Mở chốt để quay lại</button>`:
-  `<button class="btn y" style="width:100%;min-height:58px;font:700 24px var(--h)" data-a="spin" data-k="all" ${err?'disabled':''}>${d?'Quay lại tất cả':'Quay tất cả'}</button>
+  `${d&&nSc()?`<p class="warn">Đang mở chốt, vẫn giữ ${nSc()} tỷ số. Bấm Chốt kết quả ở dưới để tiếp tục giải.</p>`:''}<button class="btn y" style="width:100%;min-height:58px;font:700 24px var(--h)" data-a="spin" data-k="all" ${err?'disabled':''}>${d?'Quay lại tất cả':'Quay tất cả'}</button>
   <p class="note" style="margin:8px 0 14px">Ghép đôi, chia bảng và xếp trận trong một lần quay. Hoặc quay từng bước:</p>
   ${step('pairs','1. Ghép đôi',c.bal?(L?`Người mạnh ghép người yếu, đã xếp hạng ${L}/${ac.length} người`:'Chưa xếp hạng ai nên đang ghép ngẫu nhiên'):'Ngẫu nhiên hoàn toàn',true,d)}
   ${step('groups','2. Chia bảng',`${nT} đội vào ${c.G} bảng`,d,d&&d.groups)}
@@ -1310,6 +1310,7 @@ function vAdmin(){
   <label class="c"><input type="checkbox" data-c="bal" ${c.bal?'checked':''}>Ghép cân bằng theo hạng</label>
   <label class="c"><input type="checkbox" data-c="third" ${c.third?'checked':''}>Có trận tranh hạng 3</label>
   ${est}<p class="note">Đổi số sân, số bảng, vòng trong sau khi đã quay thì cần quay lại mới có hiệu lực.</p></section>
+  <section><h2>Bản lưu</h2><p class="note">Tự lưu trước mỗi lần quay lại, giữ khoảng 12 bản. ${ONLINE?'Chỉ ban tổ chức thấy.':''}</p>${bk.map((b,i)=>`<div class="step"><div><b>${i?'':'Lần quay trước, '}${fdt(b.at)}</b><small>${b.draw.teams.length} đội, ${b.n?b.n+' tỷ số':'chưa có tỷ số'}${b.draw.locked?', đã chốt':''}</small></div><button class="btn s" data-a="restore" data-v="${b.id}">Khôi phục</button></div>`).join('')||'<p class="note">Chưa có bản lưu nào.</p>'}</section>
   <section><h2>Lịch sử quay</h2>${hist.length?`<ul class="hist">${hist.slice(0,30).map(x=>`<li>${fdt(x.at)}, ${K[x.k]}</li>`).join('')}</ul>`:'<p class="note">Chưa quay lần nào.</p>'}</section>
   ${ONLINE?'':guide()}`;
 }
@@ -1335,7 +1336,22 @@ function doSpin(k){
   if(k==='groups'||k==='all')n.groups=makeGroups(n.teams.length,c.G);
   if(k==='sched'){n.groups=d.groups;n.G=d.groups.length}
   if(k==='sched'||k==='all'){const e2=planCheck(n.teams.length,n.groups.length,c.K);if(e2)return toast(e2);n.matches=buildMatches(n.groups,c.courts,c.K,c.third)}
-  sound();patch({'pub/draw':n,'pub/scores':null,['pub/hist/'+n.id]:{at:n.at,k}});
+  sound();patch({...backup(),'pub/draw':n,'pub/scores':null,['pub/hist/'+n.id]:{at:n.at,k}});
+}
+/* Bản lưu trước mỗi lần quay: đội, bảng, lịch, tỷ số và tên người */
+const baks=()=>Object.entries((S.prv&&S.prv.bak)||{}).map(([id,b])=>({id,...b})).sort((a,b)=>b.at-a.at);
+const nSc=()=>Object.keys(scores()).length;
+function backup(){
+  const d=draw(),p={};if(!d)return p;const names={};[...d.teams.flat(),...(d.reserve||[])].forEach(x=>names[x]=pname(x));
+  p['prv/bak/'+uid()]={at:now(),n:nSc(),draw:d,scores:nSc()?scores():null,names};
+  const L=baks();for(let k=L.length-11;k>0;k--){const o=L.filter(b=>!p['prv/bak/'+b.id]&&!('prv/bak/'+b.id in p));const x=o.filter(b=>!b.n).at(-1)||o.at(-1);if(x)p['prv/bak/'+x.id]=null}
+  return p;
+}
+function restore(id){
+  const b=S.prv&&S.prv.bak&&S.prv.bak[id];if(!b)return;const p=backup();p['prv/bak/'+id]=null;
+  p['pub/draw']=b.draw;p['pub/scores']=b.scores?{[b.draw.id]:b.scores}:null;p['pub/hist/'+uid()]={at:now(),k:'restore'};
+  let o=Math.max(0,...players().map(x=>x.o));for(const x in b.names)if(!S.pub.players[x])p['pub/players/'+x]={n:b.names[x],o:++o};
+  patch(p);toast(b.n?`Đã khôi phục, có ${b.n} tỷ số`:'Đã khôi phục lần quay trước');scrollTo(0,0);
 }
 function sound(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
 document.addEventListener('pointerdown',sound,{once:true});
@@ -1401,9 +1417,11 @@ const A={
   close(){$('#dlg').close()},yes(){$('#dlg').close();onYes&&onYes()},
   closespin(){closeSpin();tab='teams';render();scrollTo(0,0)},
   next(){const x=$('#cur');x&&x.scrollIntoView({behavior:'smooth'})},
-  spin(e){if(spinning())return;doSpin(e.dataset.k)},
+  spin(e){if(spinning())return;const k=e.dataset.k,n=nSc();if(!n)return doSpin(k);
+    dlg(`<h2>Quay lại khi đã có ${n} tỷ số?</h2><p>Đội, lịch và tỷ số hiện tại sẽ được thay bằng kết quả mới. Bản cũ được cất ở mục Bản lưu.</p><form data-f="respin" data-k="${k}"><label class="f">Gõ QUAY LAI để xác nhận<input type="text" name="c" autocomplete="off" autocapitalize="characters"></label><p class="warn" id="rw" hidden>Chưa đúng. Gõ hai chữ QUAY LAI.</p><div class="act"><button type="button" class="btn" data-a="close">Để nguyên</button><button class="btn d">Quay lại</button></div></form>`)},
+  restore(e){if(spinning())return;const id=e.dataset.v,b=S.prv.bak[id];ask('Khôi phục bản lưu này?',`Bản lưu lúc ${fdt(b.at)}, có ${b.n} tỷ số.${draw()?' Kết quả đang hiện cũng được cất vào Bản lưu, nên vẫn đổi lại được.':''}`,'Khôi phục',()=>restore(id))},
   lock(){const id=uid();patch({'pub/draw/locked':true,['pub/hist/'+id]:{at:now(),k:'lock'}});toast('Đã chốt kết quả');scrollTo(0,0)},
-  unlock(){const n=Object.keys(scores()).length;ask('Mở chốt?',n?`Đã nhập ${n} tỷ số. Nếu quay lại, các tỷ số này sẽ bị xóa.`:'Sau khi mở, bạn có thể quay lại từ đầu.','Mở chốt',()=>patch({'pub/draw/locked':null,['pub/hist/'+uid()]:{at:now(),k:'unlock'}}))},
+  unlock(){const n=Object.keys(scores()).length;ask('Mở chốt?',n?`Đã nhập ${n} tỷ số. Mở chốt chưa làm mất gì, bấm Chốt kết quả để tiếp tục giải.`:'Sau khi mở, bạn có thể quay lại từ đầu.','Mở chốt',()=>patch({'pub/draw/locked':null,['pub/hist/'+uid()]:{at:now(),k:'unlock'}}))},
   lv(e){const p=e.dataset.p,v=+e.dataset.v;patch({['prv/levels/'+p]:levels()[p]===v?null:v})},
   pl(e){dPl(e.dataset.p)},
   del(e){const id=e.dataset.p,d=draw();if(d&&(d.teams.flat().includes(id)))return toast('Người này đang ở trong một đội. Thay người hoặc quay lại trước khi xóa.');
@@ -1411,7 +1429,7 @@ const A={
   score(e){dScore(e.dataset.m)},
   stp(e){const i=$('#s'+e.dataset.k);i.value=Math.max(0,Math.min(99,(parseInt(i.value,10)||0)+ +e.dataset.v))},
   save(e){saveScore(+e.dataset.v,e)},
-  clr(){patch({[`pub/scores/${draw().id}/${sm.id}`]:null});$('#dlg').close()},
+  clr(){const m=sm;ask('Xóa kết quả trận này?',`${esc(tName(m.A.t))} ${m.sa}-${m.sb} ${esc(tName(m.B.t))}. Bảng xếp hạng và nhánh đấu sẽ tính lại.`,'Xóa kết quả',()=>patch({[`pub/scores/${draw().id}/${m.id}`]:null}))},
   sub(e){dSub(+e.dataset.t)},
   dosub(e){const d=draw(),t=+e.dataset.t,i=+$('#so').value,inn=$('#si').value,out=d.teams[t][i],r=(d.reserve||[]).filter(x=>x!==inn);r.push(out);
     patch({[`pub/draw/teams/${t}/${i}`]:inn,'pub/draw/reserve':r});$('#dlg').close();toast(`${pname(inn)} vào thay ${pname(out)}`)}
@@ -1420,6 +1438,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,k=f.dataset.f,v=n=>f.elements[n].value.trim();
   if(k==='add'){const ns=v('n').split(/[,;\n]/).map(x=>x.trim().slice(0,40)).filter(Boolean),pl=players(),has=new Set(pl.map(p=>p.n.toLowerCase())),dup=[];if(!ns.length)return;let o=Math.max(0,...pl.map(p=>p.o));const p={};
     ns.forEach(n=>{if(has.has(n.toLowerCase()))return dup.push(n);has.add(n.toLowerCase());p['pub/players/p'+uid()+o]={n,o:++o}});f.reset();document.activeElement.blur();dirty=false;if(Object.keys(p).length)patch(p);if(dup.length)toast('Đã có trong danh sách: '+dup.join(', '))}
+  if(k==='respin'){const t=v('c').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').toUpperCase();if(t!=='QUAY LAI'){$('#rw').hidden=false;return}$('#dlg').close();doSpin(f.dataset.k)}
   if(k==='ren'){const id=f.dataset.p,n=v('n');if(!n)return;if(players().some(p=>p.id!==id&&p.n.toLowerCase()===n.toLowerCase()))return toast('Tên này đã có. Thêm biệt danh để phân biệt.');patch({[`pub/players/${id}/n`]:n,['prv/off/'+id]:f.elements.on.checked?null:true});$('#dlg').close()}
   if(k==='login'){const b=f.querySelector('.btn.p'),er=$('#le');b.disabled=true;er.hidden=true;try{await FB.signInWithEmailAndPassword(auth,v('e'),f.elements.p.value);$('#dlg').close();tab='admin'}catch(x){b.disabled=false;er.hidden=false;er.textContent=/network/.test(x.code)?'Không có mạng, thử lại sau.':/too-many/.test(x.code)?'Thử sai quá nhiều lần, chờ vài phút.':/operation-not|configuration/.test(x.code)?'Chưa bật đăng nhập Email/Password trong Firebase Authentication.':/api-key/.test(x.code)?'apiKey trong cấu hình không đúng.':'Email hoặc mật khẩu không đúng.'}}
 });
